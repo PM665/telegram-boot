@@ -38,7 +38,7 @@ class HelloCommand {
     @BotAction
     fun hello(context: BotActionContext): ActionResult {
         val username = context.user?.user?.username
-        val greeting = username?.takeIf { it.isNotBlank() } ?: "there"
+        val greeting = username?.takeIf { it.isNotBlank() }?.let { "@${it.replace("_", "\\_")}" } ?: "there"
         return ActionResult.builder().messagesToSend(listOf(SendMessageMarkup("Hello $greeting"))).build()
     }
 }

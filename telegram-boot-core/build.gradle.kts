@@ -12,8 +12,6 @@ dependencies {
     implementation("org.springframework.security:spring-security-crypto")
     implementation("io.micrometer:context-propagation")
     implementation(libs.bundles.observability)
-    implementation(libs.bundles.observabilityStack)
-    implementation("io.github.resilience4j:resilience4j-spring-boot4:2.4.0")
     implementation("org.springframework.boot:spring-boot-starter-mustache")
 
     implementation(kotlin("reflect"))

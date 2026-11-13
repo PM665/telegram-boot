@@ -59,8 +59,8 @@ class TelegramBotE2eTest {
         val menu = awaitChat { it.contains("\"rich\":true") && it.contains("/hello") }
         assertThat(menu).contains("\"rich\":true", "/hello")
         assertThat(request("/sim/callback", "{\"data\":\"/hello\",\"message_id\":2,\"user_id\":4244,\"username\":\"startuser\"}").statusCode()).isEqualTo(200)
-        val chat = awaitChat { it.contains("Hello startuser") && it.contains("cbq-") }
-        assertThat(chat).contains("Hello startuser", "cbq-")
+        val chat = awaitChat { it.contains("Hello @startuser") && it.contains("cbq-") }
+        assertThat(chat).contains("Hello @startuser", "cbq-")
     }
 
     @Test
