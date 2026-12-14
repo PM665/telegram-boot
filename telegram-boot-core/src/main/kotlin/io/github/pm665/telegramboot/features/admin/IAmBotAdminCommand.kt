@@ -14,10 +14,16 @@ import io.github.pm665.telegramboot.domain.properties.ReplyStatus
 import io.github.pm665.telegramboot.events.AdminMessageButton
 import io.github.pm665.telegramboot.events.SendAdminMessageEvent
 import io.github.pm665.telegramboot.ports.BotAdminAutoApproval
+import io.github.pm665.telegramboot.ports.BotAdminRequests
 import io.github.pm665.telegramboot.ports.BotsService
 import io.github.pm665.telegramboot.ports.MessageSender
 import io.github.pm665.telegramboot.ports.PermissionsService
 import io.github.pm665.telegramboot.ports.UsersService
+import org.jetbrains.compose.web.composeHtmlToString
+import org.jetbrains.compose.web.dom.A
+import org.jetbrains.compose.web.dom.H1
+import org.jetbrains.compose.web.dom.P
+import org.jetbrains.compose.web.dom.Text
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
 import java.util.UUID
@@ -30,6 +36,7 @@ class IAmBotAdminCommand(
     private val autoApproval: BotAdminAutoApproval,
     private val botsService: BotsService,
     private val eventPublisher: ApplicationEventPublisher,
+    private val adminRequests: BotAdminRequests? = null,
 ) {
     companion object {
         const val ACTION_ID = "iAmAdmin"
@@ -45,6 +52,12 @@ class IAmBotAdminCommand(
         ],
     )
     fun execute(context: BotActionContext): ActionResult {
+        if (adminRequests != null) {
+            val user = context.user?.user ?: return ActionResult.create(ReplyStatus.error).build()
+            if (context.payloadData.commandArg.isNotBlank()) return ActionResult.create(ReplyStatus.invalidInput).build()
+            adminRequests.request(context.botUsername, user)
+            return ActionResult.builder().messagesToSend(listOf(SendMessageMarkup("Bot admin request submitted"))).build()
+        }
         val args = context.payloadData.commandArg.split(" ")
         if (args.size == 2) {
             return performApprove(
@@ -156,7 +169,6 @@ class IAmBotAdminCommand(
                 .filter(String::isNotEmpty)
                 .joinToString(" ")
                 .ifEmpty { user.username?.takeIf(String::isNotBlank)?.let { "@$it" } ?: user.userId.toString() }
-                .htmlEscape()
         val userUrl =
             when (platform) {
                 BotPlatform.MAX -> "https://max.ru/u/${user.userId}"
@@ -169,10 +181,17 @@ class IAmBotAdminCommand(
                 BotPlatform.TELEGRAM -> "https://t.me/${botUsername.removePrefix("@")}"
                 else -> null
             }
-        val linkedUser = userUrl?.let { "<a href=\"${it.htmlEscape()}\">$displayName</a>" } ?: displayName
-        val botLabel = "@${botUsername.removePrefix("@").htmlEscape()}"
-        val linkedBot = botUrl?.let { "<a href=\"${it.htmlEscape()}\">$botLabel</a>" } ?: botLabel
-        return "<h1>Bot administrator role request</h1><p>User $linkedUser requested access to bot $linkedBot.</p>"
+        val botLabel = "@${botUsername.removePrefix("@")}"
+        return composeHtmlToString(hydratable = false) {
+            H1 { Text("Bot administrator role request") }
+            P {
+                Text("User ")
+                if (userUrl == null) Text(displayName) else A(userUrl) { Text(displayName) }
+                Text(" requested access to bot ")
+                if (botUrl == null) Text(botLabel) else A(botUrl) { Text(botLabel) }
+                Text(".")
+            }
+        }
     }
 
     private fun performApprove(
@@ -229,7 +248,4 @@ class IAmBotAdminCommand(
         with(context.payloadData.update) {
             message?.from ?: callbackQuery?.from
         }
-
-    private fun String.htmlEscape(): String =
-        replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 }

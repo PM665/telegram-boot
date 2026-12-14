@@ -26,6 +26,10 @@ open class AdvisorRegisteringClientRegistry<T : Any>(
             createClient(identifier)
         }
 
+    fun evictClient(identifier: String) {
+        (beanFactory as org.springframework.beans.factory.support.DefaultSingletonBeanRegistry).destroySingleton(beanName(identifier))
+    }
+
     private fun createClient(identifier: String): T {
         val beanName = beanName(identifier)
         val target = createBeanObject(identifier)

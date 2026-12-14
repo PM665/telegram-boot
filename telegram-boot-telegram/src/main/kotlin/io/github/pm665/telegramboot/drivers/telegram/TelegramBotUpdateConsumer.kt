@@ -6,6 +6,7 @@ import io.micrometer.context.ContextSnapshotFactory
 import org.telegram.telegrambots.longpolling.interfaces.LongPollingUpdateConsumer
 import org.telegram.telegrambots.meta.api.objects.Update
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 
 internal class TelegramBotUpdateConsumer(
     private val botUsername: String,
@@ -18,9 +19,17 @@ internal class TelegramBotUpdateConsumer(
             ContextSnapshotFactory.builder().build(),
         )
 
+    override fun close() {
+        executor.shutdownNow()
+    }
+
     override fun consume(updates: List<Update>) {
         updates.forEach { update ->
-            executor.execute { handler.handleUpdate(botUsername, mapper.from(update)) }
+            try {
+                executor.execute { handler.handleUpdate(botUsername, mapper.from(update)) }
+            } catch (failure: RejectedExecutionException) {
+                if (!executor.isShutdown) throw failure
+            }
         }
     }
 }

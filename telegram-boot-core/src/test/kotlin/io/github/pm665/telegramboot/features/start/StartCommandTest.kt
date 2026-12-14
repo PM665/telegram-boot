@@ -8,7 +8,6 @@ import io.github.pm665.telegramboot.domain.annotations.BotCommand
 import io.github.pm665.telegramboot.domain.bot.BotFeature
 import io.github.pm665.telegramboot.domain.bot.BotUpdate
 import io.github.pm665.telegramboot.ports.BotCommandsProvider
-import io.github.pm665.telegramboot.ports.BotFeatureSupport
 import io.github.pm665.telegramboot.ports.PermissionsService
 import io.github.pm665.telegramboot.ports.UsersService
 import org.assertj.core.api.Assertions.assertThat
@@ -36,8 +35,7 @@ class StartCommandTest {
                 override fun findAllBotCommands() = listOf(allowed, hidden, denied, unsupported, first)
             },
             permissions,
-            BotFeatureSupport { _, _ -> false },
-        )
+        ) { _, _ -> false }
 
         val menu = requireNotNull(command.start(context).messagesToSend.single().menuMarkup)
         assertThat(menu.rich).isTrue()

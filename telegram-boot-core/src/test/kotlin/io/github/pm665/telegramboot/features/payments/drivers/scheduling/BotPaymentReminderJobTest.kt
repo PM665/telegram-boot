@@ -10,7 +10,6 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
-import org.springframework.context.ApplicationEventPublisher
 import java.time.LocalDate
 
 class BotPaymentReminderJobTest {
@@ -24,8 +23,7 @@ class BotPaymentReminderJobTest {
                 payments,
                 mock<PermissionsService>(),
                 mock<MessageSender>(),
-                ApplicationEventPublisher { events += it as SendAdminMessageEvent },
-            )
+            ) { events += it as SendAdminMessageEvent }
 
         job.execute(
             mock<BotInstance> {

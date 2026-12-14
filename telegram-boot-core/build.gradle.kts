@@ -1,9 +1,13 @@
 plugins {
     `java-library`
+    alias(libs.plugins.kotlin.compose)
     kotlin("kapt")
 }
 
 dependencies {
+    implementation(libs.compose.html)
+    implementation(libs.compose.runtime)
+    implementation(libs.compose.browser.subset)
     annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
 
     implementation("org.springframework.boot:spring-boot-starter-aspectj")

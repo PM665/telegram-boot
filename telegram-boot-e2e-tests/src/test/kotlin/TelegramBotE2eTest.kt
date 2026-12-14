@@ -1,107 +1,108 @@
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.test.context.DynamicPropertyRegistry
-import org.springframework.test.context.DynamicPropertySource
-import org.testcontainers.containers.GenericContainer
-import org.testcontainers.containers.wait.strategy.Wait
-import org.testcontainers.junit.jupiter.Container
-import org.testcontainers.junit.jupiter.Testcontainers
+import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.context.annotation.Bean
+import org.springframework.test.context.ActiveProfiles
+import org.springframework.test.context.DynamicPropertyRegistrar
 import sample.SampleApplication
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
+import java.nio.file.Files
 import java.time.Duration
 import java.time.Instant
 
-@Testcontainers
-@SpringBootTest(classes = [SampleApplication::class])
+/** The sample application with its `emulator` profile: bots talk to the embedded Telegram emulator. */
+@SpringBootTest(
+    classes = [SampleApplication::class, TelegramBotE2eTest.StoreConfiguration::class],
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = ["telegram-boot.emulator.port=0"],
+)
+@ActiveProfiles("emulator")
 class TelegramBotE2eTest {
-    companion object {
-        @Container
-        @JvmStatic
-        val telegram = GenericContainer("ghcr.io/evilfreelancer/tgfake:1.4.0")
-            .withExposedPorts(18790)
-            .withCommand("--token", "123:fake", "--bot-username", "tgfake_bot")
-            .waitingFor(Wait.forHttp("/sim/state"))
+    @Value("\${local.telegram-boot.emulator.port}")
+    private var port: Int = 0
 
-        @DynamicPropertySource
-        @JvmStatic
-        fun properties(registry: DynamicPropertyRegistry) {
-            registry.add("sample.bot.token") { "123:fake" }
-            registry.add("sample.bot.username") { "tgfake_bot" }
-            registry.add("telegram-boot.telegram.api-url") { "http://${telegram.host}:${telegram.getMappedPort(18790)}" }
-        }
+    private fun user(
+        id: Long,
+        username: String? = null,
+        languageCode: String? = null,
+    ) = EmulatorUser("http://127.0.0.1:$port", id, username, languageCode)
+
+    @Test
+    fun `all bots of the application are registered and polling`() {
+        val user = user(4240)
+        val deadline = Instant.now().plus(Duration.ofSeconds(10))
+        while (user.bots().count { it["online"] == true } < 3 && Instant.now().isBefore(deadline)) Thread.sleep(100)
+
+        assertThat(user.bots().map { it["username"] to it["online"] })
+            .containsExactly("sample_admin_bot" to true, SAMPLE_BOT to true, SECOND_BOT to true)
     }
 
     @Test
-    fun `start sends rich menu and invokes a command on callback`() {
-        val baseUrl = "http://${telegram.host}:${telegram.getMappedPort(18790)}"
-        val client = HttpClient.newHttpClient()
-        fun request(path: String, body: String? = null): HttpResponse<String> {
-            val builder = HttpRequest.newBuilder(URI.create("$baseUrl$path")).timeout(Duration.ofSeconds(5))
-            if (body != null) builder.POST(HttpRequest.BodyPublishers.ofString(body))
-            return client.send(builder.build(), HttpResponse.BodyHandlers.ofString())
-        }
-        fun awaitChat(predicate: (String) -> Boolean): String {
-            val deadline = Instant.now().plusSeconds(10)
-            var chat: String
-            do {
-                chat = request("/sim/chat/4244").body()
-                if (predicate(chat)) return chat
-                Thread.sleep(100)
-            } while (Instant.now().isBefore(deadline))
-            return chat
-        }
+    fun `start sends the command menu and a menu button invokes the command`() {
+        val user = user(4244, "startuser")
 
-        assertThat(request("/sim/message", "{\"text\":\"/start\",\"user_id\":4244,\"username\":\"startuser\"}").statusCode()).isEqualTo(200)
-        val menu = awaitChat { it.contains("\"rich\":true") && it.contains("/hello") }
-        assertThat(menu).contains("\"rich\":true", "/hello")
-        assertThat(request("/sim/callback", "{\"data\":\"/hello\",\"message_id\":2,\"user_id\":4244,\"username\":\"startuser\"}").statusCode()).isEqualTo(200)
-        val chat = awaitChat { it.contains("Hello @startuser") && it.contains("cbq-") }
-        assertThat(chat).contains("Hello @startuser", "cbq-")
+        assertThat(user.startChat(SAMPLE_BOT).statusCode()).isEqualTo(201)
+
+        val menu = user.awaitEntry(SAMPLE_BOT) { it["from"] == "bot" && it["action"] == "rich_message" }
+
+        @Suppress("UNCHECKED_CAST")
+        val buttons = (menu["buttons"] as List<List<Map<String, Any?>>>).flatten().map { it["text"] to it["callbackData"] }
+        assertThat(buttons).contains("hello" to "/hello", "Who am I" to "/whoami")
+
+        assertThat(user.press(SAMPLE_BOT, menu["messageId"] as Int, "/hello").statusCode()).isEqualTo(200)
+
+        val reply = user.awaitEntry(SAMPLE_BOT) { it["from"] == "bot" && it["text"] == "Hello @startuser" }
+        val pressed = user.history(SAMPLE_BOT).single { it["action"] == "callback" }
+        assertThat(pressed["info"]).isEqualTo("/hello")
+        assertThat(pressed["seq"] as Int).isLessThan(reply["seq"] as Int)
     }
 
     @Test
     fun `hello command returns a greeting`() {
-        val baseUrl = "http://${telegram.host}:${telegram.getMappedPort(18790)}"
-        val client = HttpClient.newHttpClient()
-        fun request(path: String, body: String? = null): HttpResponse<String> {
-            val builder = HttpRequest.newBuilder(URI.create("$baseUrl$path")).timeout(Duration.ofSeconds(5))
-            if (body != null) builder.POST(HttpRequest.BodyPublishers.ofString(body))
-            return client.send(builder.build(), HttpResponse.BodyHandlers.ofString())
-        }
+        val user = user(4242, "alice")
+        user.startChat(SAMPLE_BOT)
 
-        assertThat(request("/sim/message", "{\"text\":\"/hello\"}").statusCode()).isEqualTo(200)
-        val deadline = Instant.now().plusSeconds(10)
-        var chat: String
-        do {
-            chat = request("/sim/chat/4242?format=text").body()
-            if (chat.contains("Hello @alice")) break
-            Thread.sleep(100)
-        } while (Instant.now().isBefore(deadline))
-        assertThat(chat).contains("Hello @alice")
+        user.send(SAMPLE_BOT, "/hello")
+
+        user.awaitEntry(SAMPLE_BOT) { it["from"] == "bot" && it["text"] == "Hello @alice" }
     }
 
     @Test
     fun `hello command sends an escaped username in Markdown`() {
-        val baseUrl = "http://${telegram.host}:${telegram.getMappedPort(18790)}"
-        val client = HttpClient.newHttpClient()
-        fun request(path: String, body: String? = null): HttpResponse<String> {
-            val builder = HttpRequest.newBuilder(URI.create("$baseUrl$path")).timeout(Duration.ofSeconds(5))
-            if (body != null) builder.POST(HttpRequest.BodyPublishers.ofString(body))
-            return client.send(builder.build(), HttpResponse.BodyHandlers.ofString())
-        }
+        val user = user(4243, "test_user")
+        user.startChat(SAMPLE_BOT)
 
-        assertThat(request("/sim/message", "{\"text\":\"/hello\",\"user_id\":4243,\"username\":\"test_user\"}").statusCode()).isEqualTo(200)
-        val deadline = Instant.now().plusSeconds(10)
-        var chat: String
-        do {
-            chat = request("/sim/chat/4243").body()
-            if (chat.contains("Hello @test\\\\_user")) break
-            Thread.sleep(100)
-        } while (Instant.now().isBefore(deadline))
-        assertThat(chat).contains("Hello @test\\\\_user", "\"parse_mode\":\"Markdown\"")
+        user.send(SAMPLE_BOT, "/hello")
+
+        val reply = user.awaitEntry(SAMPLE_BOT) { it["from"] == "bot" && it["action"] == "text" }
+        assertThat(reply["text"]).isEqualTo("Hello @test\\_user")
+        assertThat(reply["info"]).isEqualTo("parse mode Markdown")
+    }
+
+    @Test
+    fun `whoami shows the user info known to the bot that serves the chat`() {
+        val user = user(4245, "bob", "de")
+        user.startChat(SECOND_BOT)
+
+        user.send(SECOND_BOT, "/whoami")
+
+        val reply = user.awaitEntry(SECOND_BOT) { it["from"] == "bot" && it["action"] == "text" }
+        assertThat(reply["text"]).isEqualTo("User: @bob\nUser id: 4245\nLanguage: de\nChat id: 4245\nBot: @second\\_sample\\_bot")
+        assertThat(user.historyResponse(SAMPLE_BOT).statusCode()).isEqualTo(404)
+    }
+
+    @TestConfiguration
+    class StoreConfiguration {
+        @Bean
+        fun storeLocation() = DynamicPropertyRegistrar { registry ->
+            val directory = Files.createTempDirectory("telegram-boot-fleet-e2e")
+            registry.add("telegram-boot.admin.data-directory") { directory.toString() }
+        }
+    }
+
+    private companion object {
+        const val SAMPLE_BOT = "sample_bot"
+        const val SECOND_BOT = "second_sample_bot"
     }
 }

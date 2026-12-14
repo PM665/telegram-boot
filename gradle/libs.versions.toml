@@ -1,24 +1,32 @@
 [versions]
 # Build
-kotlin = "2.4.10"
+kotlin = "2.4.21"
 ktlint = "1.8.0"
 springBoot = "4.1.0"
 spotless = "8.10.3"
+compose-html = "0.0.2+dev8"
+compose-runtime = "1.12.0"
+compose-browser-subset = "0.0.1+dev2"
 
 # Libraries not managed by the Spring BOMs
 telegram-bots = "10.2.0"
 mockito-kotlin = "6.4.0"
 
 [libraries]
+compose-html = { module = "org.jetbrains.compose.html.eap:html-core-eap", version.ref = "compose-html" }
+compose-runtime = { module = "androidx.compose.runtime:runtime", version.ref = "compose-runtime" }
+compose-browser-subset = { module = "org.jetbrains.compose.html:kotlinx-browser-common-subset", version.ref = "compose-browser-subset" }
 mockito-kotlin = { module = "org.mockito.kotlin:mockito-kotlin", version.ref = "mockito-kotlin" }
 telegrambots-longpolling = { group = "org.telegram", name = "telegrambots-longpolling", version.ref = "telegram-bots" }
 telegrambots-client = { group = "org.telegram", name = "telegrambots-client", version.ref = "telegram-bots" }
+telegrambots-meta = { group = "org.telegram", name = "telegrambots-meta", version.ref = "telegram-bots" }
 micrometer-core = { module = "io.micrometer:micrometer-core" }
 micrometer-observation = { module = "io.micrometer:micrometer-observation" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-kapt = { id = "org.jetbrains.kotlin.kapt", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-spring = { id = "org.jetbrains.kotlin.plugin.spring", version.ref = "kotlin" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 

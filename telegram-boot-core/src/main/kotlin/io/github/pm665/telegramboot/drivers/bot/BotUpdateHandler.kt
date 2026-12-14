@@ -4,7 +4,6 @@ import io.github.pm665.telegramboot.domain.ChatUtils
 import io.github.pm665.telegramboot.domain.CommandAndState
 import io.github.pm665.telegramboot.domain.bot.BotChatType
 import io.github.pm665.telegramboot.domain.bot.BotUpdate
-import io.github.pm665.telegramboot.drivers.bot.BotActionExecutorService
 import io.github.pm665.telegramboot.drivers.bot.BotErrorEventListener.BotErrorEvent
 import io.github.pm665.telegramboot.features.callbacks.CallbackDataService
 import io.github.pm665.telegramboot.ports.BotUpdateObserver

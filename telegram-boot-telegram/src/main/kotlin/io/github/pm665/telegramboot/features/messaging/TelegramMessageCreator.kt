@@ -6,6 +6,11 @@ import io.github.pm665.telegramboot.features.callbacks.CallbackData
 import io.github.pm665.telegramboot.features.callbacks.CallbackDataService
 import io.github.pm665.telegramboot.ports.MessageTextProcessor
 import io.github.pm665.telegramboot.ports.UsersService
+import kotlinx.browser.dom.Element
+import org.jetbrains.compose.web.composeHtmlToString
+import org.jetbrains.compose.web.dom.P
+import org.jetbrains.compose.web.dom.TagElement
+import org.jetbrains.compose.web.dom.Text
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import org.springframework.util.CollectionUtils
@@ -52,17 +57,20 @@ class TelegramMessageCreator(
         val messageText = messageTextProcessor.prepareText(sendMessageMarkup.text, locale, messageArgs)
         val menu = sendMessageMarkup.menuMarkup
         if (menu?.rich == true) {
-            val html = buildString {
-                append("<p>").append(messageText.htmlEscape()).append("</p>")
+            val html = composeHtmlToString(hydratable = false) {
+                P { Text(messageText) }
                 menu.rows.forEach { row ->
-                    append("<tg-button-row align=\"left\">")
-                    row.buttons.forEach { button ->
-                        val text = messageTextProcessor.prepareText(button.text, locale, messageArgs)
-                        val callback = requireNotNull(resolveCallbackData(button.callbackData))
-                        append("<tg-button type=\"callback_data\" style=\"primary\" data=\"")
-                            .append(callback.htmlEscape()).append("\">").append(text.htmlEscape()).append("</tg-button>")
+                    TagElement<Element>("tg-button-row", { attr("align", "left") }) {
+                        row.buttons.forEach { button ->
+                            val text = messageTextProcessor.prepareText(button.text, locale, messageArgs)
+                            val callback = requireNotNull(resolveCallbackData(button.callbackData))
+                            TagElement<Element>("tg-button", {
+                                attr("type", "callback_data")
+                                attr("style", "primary")
+                                attr("data", callback)
+                            }) { Text(text) }
+                        }
                     }
-                    append("</tg-button-row>")
                 }
             }
             return SendRichMessage(chatId.toString(), InputRichMessage(html))
@@ -93,9 +101,6 @@ class TelegramMessageCreator(
             return msg
         }
     }
-
-    private fun String.htmlEscape(): String =
-        replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
     private fun createPhotoMessage(
         sendMessageMarkup: SendMessageMarkup,

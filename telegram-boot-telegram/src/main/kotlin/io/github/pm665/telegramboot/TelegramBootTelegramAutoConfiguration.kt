@@ -1,6 +1,7 @@
 package io.github.pm665.telegramboot
 
 import io.github.pm665.telegramboot.domain.configuration.TelegramProperties
+import io.github.pm665.telegramboot.infrastructure.TelegramPollingApplication
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
@@ -17,6 +18,7 @@ import java.net.URI
 @EnableConfigurationProperties(TelegramProperties::class)
 class TelegramBootTelegramAutoConfiguration {
     @Bean
+    @ConditionalOnMissingBean(TelegramUrl::class)
     fun telegramApiUrl(properties: TelegramProperties): TelegramUrl {
         val uri = URI(properties.apiUrl)
         require(uri.scheme in listOf("http", "https") && uri.host != null && uri.userInfo == null &&
@@ -27,5 +29,5 @@ class TelegramBootTelegramAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(TelegramBotsLongPollingApplication::class)
-    fun telegramBotsApplication(): TelegramBotsLongPollingApplication = TelegramBotsLongPollingApplication()
+    fun telegramBotsApplication(): TelegramBotsLongPollingApplication = TelegramPollingApplication()
 }

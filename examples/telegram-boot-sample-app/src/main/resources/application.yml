@@ -1,20 +1,25 @@
 spring:
-  docker:
-    compose:
-      enabled: false
+  profiles:
+    default: emulator
 
 ---
 spring:
   config:
     activate:
-      on-profile: tgfake
-  docker:
-    compose:
-      enabled: true
-sample:
-  bot:
-    username: tgfake_bot
-    token: "123:fake"
+      on-profile: emulator
+server:
+  address: 127.0.0.1
 telegram-boot:
-  telegram:
-    api-url: http://localhost:18790
+  emulator:
+    enabled: true
+  admin:
+    enabled: true
+    bot-username: sample_admin_bot
+    bot-token: "1000:sample-admin"
+    initial-super-admin-id: 9001
+    secure-cookie: false
+    bots:
+      - username: sample_bot
+        token: "1001:sample"
+      - username: second_sample_bot
+        token: "1002:second-sample"

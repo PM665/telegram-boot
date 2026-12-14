@@ -22,7 +22,7 @@ class PlatformBotLifecycleService(
             try {
                 startBot(bot)
             } catch (e: Exception) {
-                log.warn("Unsuccessful attempt to start bot {}: {}", bot.botUsername, e.message, e)
+                log.warn("Unsuccessful attempt to start bot {} ({})", bot.botUsername, e.javaClass.simpleName)
             }
         }
     }

@@ -1,5 +1,14 @@
 # telegram-boot
 
+Use JDK 21 and Gradle 8.14.3. Run `gradle clean test` for the full suite.
+
+For fleet management through Telegram and the browser, see the [admin module setup](telegram-boot-admin/README.md).
+Run `gradle :examples:telegram-boot-sample-app:bootRun` to try both interfaces with the embedded emulator.
+The [sample walkthrough](examples/telegram-boot-sample-app/README.md) covers sign-in and verifying changes after a restart.
+
+The libraries use the Compose HTML Early Access Preview. If consuming them from another Gradle
+build, add `google()` and `maven("https://packages.jetbrains.team/maven/p/cmp/dev")` alongside Maven Central.
+
 ## Modules
 
 - [telegram-boot-core](telegram-boot-core/README.md)

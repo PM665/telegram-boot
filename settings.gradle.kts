@@ -2,10 +2,9 @@ pluginManagement {
     repositories {
         mavenCentral()
         gradlePluginPortal()
-        maven("https://repo.spring.io/milestone")
     }
     plugins {
-        kotlin("kapt") version "2.4.10"
+        kotlin("kapt") version "2.4.21"
     }
 }
 
@@ -15,6 +14,8 @@ include(
     "telegram-boot-telegram",
     "telegram-boot-autoconfigure",
     "telegram-boot-spring-boot-starter",
+    "telegram-boot-emulator",
+    "telegram-boot-admin",
     "telegram-boot-e2e-tests",
     "examples:telegram-boot-sample-app",
 )

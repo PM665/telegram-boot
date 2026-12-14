@@ -13,6 +13,18 @@ import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMa
 
 class TelegramMessageCreatorTest {
     @Test
+    fun `rich messages escape text and callback attributes and keep Telegram tags`() {
+        val creator = TelegramMessageCreator(NoopUsersService(), InMemoryCallbackDataService(), IdentityMessageTextProcessor())
+        val menu = SendMessageMarkup.MenuMarkup(rich = true)
+            .addButtonToLastRow(text = "Say <hi>", callbackData = "/say \"hi\" & more")
+        val message = creator.createBotApiMessage(SendMessageMarkup("A & B < C", menuMarkup = menu), emptyMap(), 42L, "bot") as SendRichMessage
+        assertThat(message.richMessage.html).isEqualTo(
+            "<p>A &amp; B &lt; C</p><tg-button-row align=\"left\">" +
+                "<tg-button type=\"callback_data\" style=\"primary\" data=\"/say &quot;hi&quot; &amp; more\">Say &lt;hi&gt;</tg-button></tg-button-row>",
+        )
+    }
+
+    @Test
     fun `createBotApiMessage builds sendPhoto for uploaded bytes with caption and keyboard`() {
         val creator = TelegramMessageCreator(NoopUsersService(), InMemoryCallbackDataService(), IdentityMessageTextProcessor())
         val markup =

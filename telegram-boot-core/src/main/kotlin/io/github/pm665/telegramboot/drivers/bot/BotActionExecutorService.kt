@@ -261,6 +261,8 @@ class BotActionExecutorService(
         botActionLocatorService
             .findBotAction(botUsername, BotCommand.COMMAND_START, BotAction.INIT_STATE, null)
             ?.let { executor ->
+                val userChat = usersService.getUserChat(botUsername, context.chatId)
+                if (!permissionsService.hasUserAccessToCommand(botUsername, userChat, executor.botCommand)) return
                 executeAction(
                     ActionExecutionContext()
                         .botUsername(botUsername)

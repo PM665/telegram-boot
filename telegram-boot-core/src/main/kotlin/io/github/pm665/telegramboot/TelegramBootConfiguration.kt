@@ -8,7 +8,6 @@ import io.github.pm665.telegramboot.drivers.bot.BotUpdateHandler
 import io.github.pm665.telegramboot.drivers.scheduling.RecurringJobsConfiguration
 import io.github.pm665.telegramboot.events.AdminBotNavigation
 import io.github.pm665.telegramboot.features.admin.IAmBotAdminCommand
-import io.github.pm665.telegramboot.features.admin.IAmSuperAdminCommand
 import io.github.pm665.telegramboot.features.admin.MakeAnnouncementCommand
 import io.github.pm665.telegramboot.features.experiment.MenuProcessor
 import io.github.pm665.telegramboot.features.language.LanguageCommand
@@ -48,7 +47,6 @@ import org.springframework.context.annotation.Primary
     BotFeatureSupportService::class,
     PlatformBotTokenValidatorRouter::class,
     IAmBotAdminCommand::class,
-    IAmSuperAdminCommand::class,
     MakeAnnouncementCommand::class,
     MenuProcessor::class,
     LanguageCommand::class,

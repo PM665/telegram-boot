@@ -5,6 +5,8 @@ import io.github.pm665.telegramboot.domain.bot.BotPlatform
 interface BotsService {
     fun findAllActiveBots(): Collection<Bot>
 
+    fun findAllBots(): Collection<Bot> = findAllActiveBots()
+
     fun findBotByBotUsername(botUsername: String): Bot?
 
     open class Bot(
